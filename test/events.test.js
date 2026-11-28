@@ -264,4 +264,45 @@ describe('events over HTTP', () => {
     const res = await h.call('POST', '/api/events/999999/cancel', { cookie: await h.cookieFor('olga@test.dev'), body: {} });
     assert.equal(res.status, 404);
   });
+
+  test('AC-18 a member (mihail@test.dev) and a non-member (petya@test.dev) get 403 from POST /api/events/:id/cancel, and afterwards GET /api/events/:id still shows cancelled false', async () => {
+    const e = await h.event();
+    const mihailCookie = await h.cookieFor('mihail@test.dev');
+    const petyaCookie = await h.cookieFor('petya@test.dev');
+    const olgaCookie = await h.cookieFor('olga@test.dev');
+
+    const resMihail = await h.call('POST', `/api/events/${e.id}/cancel`, { cookie: mihailCookie, body: {} });
+    assert.equal(resMihail.status, 403);
+
+    const resPetya = await h.call('POST', `/api/events/${e.id}/cancel`, { cookie: petyaCookie, body: {} });
+    assert.equal(resPetya.status, 403);
+
+    const getRes = await h.call('GET', `/api/events/${e.id}`, { cookie: olgaCookie });
+    assert.equal(getRes.status, 200);
+    assert.equal(getRes.body.event.cancelled, false);
+  });
+
+  test('AC-19 POST /api/events/:id/cancel with no cookie answers 401, and the event is still not cancelled', async () => {
+    const e = await h.event();
+    const olgaCookie = await h.cookieFor('olga@test.dev');
+
+    const res = await h.call('POST', `/api/events/${e.id}/cancel`, { body: {} });
+    assert.equal(res.status, 401);
+
+    const getRes = await h.call('GET', `/api/events/${e.id}`, { cookie: olgaCookie });
+    assert.equal(getRes.status, 200);
+    assert.equal(getRes.body.event.cancelled, false);
+  });
+
+  test('order check: a member cancelling an event that is already cancelled gets 403, not 409 (permission is checked before state)', async () => {
+    const e = await h.event();
+    const olgaCookie = await h.cookieFor('olga@test.dev');
+    const mihailCookie = await h.cookieFor('mihail@test.dev');
+
+    const cancelRes = await h.call('POST', `/api/events/${e.id}/cancel`, { cookie: olgaCookie, body: {} });
+    assert.equal(cancelRes.status, 200);
+
+    const res = await h.call('POST', `/api/events/${e.id}/cancel`, { cookie: mihailCookie, body: {} });
+    assert.equal(res.status, 403);
+  });
 });
