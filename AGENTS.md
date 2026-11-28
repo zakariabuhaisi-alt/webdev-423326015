@@ -64,6 +64,9 @@ that talks to the database directly is a second, unguarded way into your data: n
 - adding, renaming or removing an MCP tool
 - changing a coverage threshold
 - sending user data to a third-party model
+- changing a test that already passed
+- editing mcp-server/server.js (I write it by hand)
+- running git commit, git reset or git clean (I make every commit)
 
 ## Never
 - commit secrets, passwords, API keys or an OAuth client secret
