@@ -65,4 +65,10 @@ button; I added one for organisers only, with confirmation. I chose a
 nullable cancelled_at column instead of a boolean, so we also know when.
 AC-21/22 are tested through the GET /api/events answer, not the HTML.
 
-- Changed by hand: (fill in at the end)
+- What the agent did: Gemini wrote migration 002, markCancelled, cancelEvent, the cancelled check in register(), the cancel route, the Cancel event button and badge, and the first drafts of the AC-17..AC-24 tests. One step at a time; I tested, read each diff and made every commit.
+- Changed by hand:
+  - test/app.test.js: the migrations test now expects 002 and checks that a rerun changes nothing.
+  - cancelEvent: replaced "read cancelled_at, then update" with one line that uses markCancelled's answer, so two cancels at the same moment cannot both get 200.
+  - HTTP tests: added body: {} to the cancel calls; without it my API answers 415 (JSON-only writes, CSRF defence).
+  - UI: in review I found Cancel event replaced Save my place for organisers; I sent a correction and Gemini fixed it.
+- Went wrong during the build: the free tier hit 250k input tokens per minute (waited, then continued); a "!=" in my prompt switched Gemini into shell mode (Esc, resent); Gemini once ran git diff although told not to (read-only, no harm).
