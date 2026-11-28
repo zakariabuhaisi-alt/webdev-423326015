@@ -41,7 +41,12 @@
     document.getElementById('who').textContent = `Signed in as ${me.user.name}`;
     document.getElementById('signout').addEventListener('click', signOut);
 
-    api('/api/me/clubs').then(({ clubs }) => { document.getElementById('new-event').hidden = clubs.length === 0; }).catch(() => {});
+    let organisedIds = new Set();
+    api('/api/me/clubs').then(({ clubs }) => {
+      document.getElementById('new-event').hidden = clubs.length === 0;
+      organisedIds = new Set(clubs.map((c) => c.id));
+      load();
+    }).catch(() => {});
 
     document.getElementById('mcp-token').addEventListener('click', async () => {
       try {
@@ -59,18 +64,46 @@
 
     function card(event) {
       const full = event.placesLeft === 0 && !event.registered;
-      const action = event.registered
-        ? el('button', { class: 'danger', type: 'button', onclick: () => change(event, 'cancel') }, 'Cancel my place')
-        : el('button', { type: 'button', disabled: full, onclick: () => change(event, 'register') }, full ? 'Full' : 'Save my place');
+      const isOrganiser = organisedIds.has(event.clubId);
+      const action = event.cancelled
+        ? null
+        : event.registered
+          ? el('button', { class: 'danger', type: 'button', onclick: () => change(event, 'cancel') }, 'Cancel my place')
+          : el('button', { type: 'button', disabled: full, onclick: () => change(event, 'register') }, full ? 'Full' : 'Save my place');
+
+      const cancelButton = isOrganiser && !event.cancelled
+        ? el('button', { class: 'danger', type: 'button', onclick: () => cancelEvent(event) }, 'Cancel event')
+        : null;
+
+      const infoText = event.cancelled
+        ? el('span', { class: 'meta' }, 'This event was cancelled')
+        : el('span', { class: 'meta' }, event.registered ? 'You are going' : `${event.placesLeft} of ${event.capacity} places left`);
+
       return el('article', { class: 'card stack', 'aria-labelledby': `ev-${event.id}` },
         el('div', {},
-          el('h2', { id: `ev-${event.id}` }, event.title),
+          el('div', { class: 'row' },
+            el('h2', { id: `ev-${event.id}` }, event.title),
+            event.cancelled ? el('span', { class: 'badge' }, 'Cancelled') : null),
           el('p', { class: 'meta' }, `${event.club} · ${formatDate(event.startsAt)} · ${event.location}`)),
         event.summary ? el('p', {}, event.summary) : null,
         event.tags.length ? el('ul', { class: 'tags', 'aria-label': 'Tags' }, event.tags.map((t) => el('li', {}, t))) : null,
         el('div', { class: 'row' },
           action,
-          el('span', { class: 'meta' }, event.registered ? 'You are going' : `${event.placesLeft} of ${event.capacity} places left`)));
+          cancelButton,
+          infoText));
+    }
+
+    async function cancelEvent(event) {
+      if (!confirm('Cancel this event for everyone? This cannot be undone.')) return;
+      showStatus(status, '', '');
+      try {
+        await api(`/api/events/${event.id}/cancel`, { method: 'POST', body: {} });
+        showStatus(status, 'success', `Event "${event.title}" was cancelled.`);
+        await load();
+      } catch (error) {
+        showStatus(status, 'error', error.message);
+        await load();
+      }
     }
 
     async function change(event, what) {
