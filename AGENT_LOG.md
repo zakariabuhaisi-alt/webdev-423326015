@@ -35,4 +35,34 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
   one-line request and hit the limit, so I switched to gemini-3.5-flash-lite.
 - dayjs test: the agent stopped before "npm install dayjs" and asked; I answered No;
   package.json unchanged. It asked because the CLI asks before every shell command.
+  
+### Plan for Slice 2 (after review)
+1. Files: migrations/002_cancel_event.sql (nullable cancelled_at timestamptz);
+   src/data/events.js (include cancelled_at, method to set cancelled_at = now());
+   src/services/events.js (cancelEvent; register refuses cancelled events with conflict);
+   src/routes/events.js (POST /api/events/:id/cancel);
+   public/events.html (uses api() and showStatus() from public/app.js, app.js unchanged;
+   "Cancel event" button with confirmation, only for organisers of that club via GET /api/me/clubs);
+   test/events.test.js (AC-17 to AC-24).
+2. Migration: ALTER TABLE events ADD COLUMN cancelled_at timestamptz;
+3. POST /api/events/:id/cancel: 200 cancelled, 400 non-numeric id, 401 signed out,
+   403 not an organiser of the club, 404 no such event, 409 already cancelled.
+   POST /api/events/:id/registrations: also 409 when the event is cancelled (AC-20).
+   GET /api/events: cancelled events included with cancelled: true and no places left (AC-21, AC-22).
+4. cancelEvent(user, eventId) check order: signed in (401) -> valid id (400) and event
+   exists (404) -> organiser of the club via data.clubs.roleOf (403) -> already
+   cancelled (409) -> set cancelled_at = now(), return the event (200).
+5. UI: loading, empty, error, success states; cancelled events show a "Cancelled"
+   badge, no Register button and no places left.
+6. Tests named AC-17 ... AC-24; AC-21 and AC-22 check the GET /api/events answer.
+
+Changed in review: Gemini's first plan used DELETE /api/events/:id, which
+contradicts my non-goal "no deleting", so I changed it to POST /api/events/:id/cancel.
+It checked "already cancelled" (409) before "organiser" (403); I put the
+permission check first: 401, 404, 403, 409. It named public/events.js, which
+does not exist; the page script is in public/events.html. It had no Cancel
+button; I added one for organisers only, with confirmation. I chose a
+nullable cancelled_at column instead of a boolean, so we also know when.
+AC-21/22 are tested through the GET /api/events answer, not the HTML.
+
 - Changed by hand: (fill in at the end)
