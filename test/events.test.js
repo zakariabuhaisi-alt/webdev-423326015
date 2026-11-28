@@ -133,6 +133,48 @@ describe('events service', () => {
     await w.db.query('INSERT INTO registrations (user_id, event_id) VALUES ($1, $3), ($2, $3)', [w.member.id, w.outsider.id, e.id]);
     assert.equal((await svc.getEvent(w.member, e.id)).placesLeft, 0);
   });
+
+  test('AC-17 the organiser cancels their own event', async () => {
+    const e = await w.event();
+    const cancelled = await w.services.events.cancelEvent(w.organiser, e.id);
+    assert.equal(cancelled.cancelled, true);
+    assert.equal(cancelled.placesLeft, null);
+  });
+
+  test('AC-18 a signed-in member who is not the organiser tries to cancel an event', async () => {
+    const e = await w.event();
+    await assert.rejects(w.services.events.cancelEvent(w.member, e.id), { kind: 'forbidden' });
+  });
+
+  test('AC-19 a signed-out visitor tries to cancel an event', async () => {
+    const e = await w.event();
+    await assert.rejects(w.services.events.cancelEvent(null, e.id), { kind: 'unauthenticated' });
+  });
+
+  test('AC-20 registering for a cancelled event is refused with conflict', async () => {
+    const e = await w.event();
+    await w.services.events.cancelEvent(w.organiser, e.id);
+    await assert.rejects(w.services.events.register(w.member, e.id), { kind: 'conflict', message: 'This event has been cancelled.' });
+  });
+
+  test('AC-22 the places-left count is not shown (null) for a cancelled event', async () => {
+    const e = await w.event();
+    await w.services.events.cancelEvent(w.organiser, e.id);
+    const fetched = await w.services.events.getEvent(w.member, e.id);
+    assert.equal(fetched.placesLeft, null);
+    assert.equal(fetched.cancelled, true);
+  });
+
+  test('AC-23 cancelling an event that is already cancelled is refused with conflict', async () => {
+    const e = await w.event();
+    await w.services.events.cancelEvent(w.organiser, e.id);
+    await assert.rejects(w.services.events.cancelEvent(w.organiser, e.id), { kind: 'conflict' });
+  });
+
+  test('AC-24 cancelling an event that does not exist results in not found', async () => {
+    await assert.rejects(w.services.events.cancelEvent(w.organiser, 999999), { kind: 'not_found' });
+    await assert.rejects(w.services.events.cancelEvent(w.organiser, 'abc'), { kind: 'invalid' });
+  });
 });
 
 describe('events over HTTP', () => {

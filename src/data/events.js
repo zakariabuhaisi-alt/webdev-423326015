@@ -1,7 +1,7 @@
 // Events, with how many places are taken. The list is one query with a JOIN and a
 // GROUP BY instead of one query per event (that would be the "N+1" problem).
 const COLUMNS = `e.id, e.club_id, c.name AS club_name, e.title, e.description, e.location,
-  e.starts_at, e.capacity, e.tags, e.summary, e.created_by,
+  e.starts_at, e.capacity, e.tags, e.summary, e.created_by, e.cancelled_at,
   count(r.user_id)::int AS taken,
   coalesce(bool_or(r.user_id = $1), false) AS registered`;
 
@@ -36,8 +36,15 @@ function eventsData(db) {
      * place at the same moment are served one after the other, never both at once.
      */
     async lockForUpdate(id) {
-      const { rows } = await db.query('SELECT id, capacity, club_id FROM events WHERE id = $1 FOR UPDATE', [id]);
+      const { rows } = await db.query('SELECT id, capacity, club_id, cancelled_at FROM events WHERE id = $1 FOR UPDATE', [id]);
       return rows[0] ?? null;
+    },
+    async markCancelled(id) {
+      const { rowCount } = await db.query(
+        'UPDATE events SET cancelled_at = now() WHERE id = $1 AND cancelled_at IS NULL',
+        [id],
+      );
+      return rowCount > 0;
     },
     async create({ clubId, title, description, location, startsAt, capacity, tags, summary, createdBy }) {
       const { rows } = await db.query(

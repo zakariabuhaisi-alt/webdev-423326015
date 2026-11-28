@@ -6,6 +6,7 @@ const MAX_CAPACITY = 1000;
 
 /** what a client sees of an event: the database row reshaped, with places left worked out */
 function toEventDto(row) {
+  const cancelled = row.cancelled_at != null;
   return {
     id: row.id,
     clubId: row.club_id,
@@ -15,10 +16,11 @@ function toEventDto(row) {
     location: row.location,
     startsAt: new Date(row.starts_at).toISOString(),
     capacity: row.capacity,
-    placesLeft: Math.max(row.capacity - row.taken, 0),
+    placesLeft: cancelled ? null : Math.max(row.capacity - row.taken, 0),
     registered: row.registered,
     tags: row.tags,
     summary: row.summary,
+    cancelled,
   };
 }
 
@@ -79,6 +81,19 @@ function eventsService({ data, now = () => new Date() }) {
       return toEventDto(await data.events.findById(id, user.id));
     },
 
+    /** Only an organiser of the club may cancel its events. */
+    async cancelEvent(user, eventId) {
+      requireUser(user);
+      const id = parseId(eventId, 'The event id');
+      const event = await data.events.findById(id, user.id);
+      if (!event) throw notFound('That event does not exist.');
+      if ((await data.clubs.roleOf(user.id, event.club_id)) !== 'organiser') {
+        throw forbidden('Only an organiser of this club can cancel its events.');
+      }
+      if (!(await data.events.markCancelled(id))) throw conflict('This event has already been cancelled.');
+      return toEventDto(await data.events.findById(id, user.id));
+    },
+
     /**
      * THE rule of the project: you cannot take a place that does not exist.
      * It runs inside a transaction that locks the event row, so two people asking for the
@@ -90,6 +105,7 @@ function eventsService({ data, now = () => new Date() }) {
       await data.transaction(async (tx) => {
         const event = await tx.events.lockForUpdate(id);
         if (!event) throw notFound('That event does not exist.');
+        if (event.cancelled_at) throw conflict('This event has been cancelled.');
         if (await tx.registrations.exists(user.id, id)) throw conflict('You are already registered for this event.');
         if ((await tx.registrations.countForEvent(id)) >= event.capacity) throw conflict('This event is full.');
         await tx.registrations.create(user.id, id);
