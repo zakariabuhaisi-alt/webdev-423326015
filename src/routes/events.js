@@ -18,6 +18,10 @@ function eventsRoutes({ services }) {
     res.status(201).json({ event: await services.events.createEvent(req.user, req.body) });
   }));
 
+  router.post('/api/events/:id/cancel', handle(async (req, res) => {
+    res.json({ event: await services.events.cancelEvent(req.user, req.params.id) });
+  }));
+
   // Register myself for an event.
   router.post('/api/events/:id/registrations', handle(async (req, res) => {
     res.status(201).json({ event: await services.events.register(req.user, req.params.id) });

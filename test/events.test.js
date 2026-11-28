@@ -234,4 +234,34 @@ describe('events over HTTP', () => {
     assert.equal((await h.call('GET', '/api/me/registrations', { cookie })).status, 200);
     assert.equal((await h.call('GET', '/api/me/clubs', { cookie })).body.clubs[0].name, 'Robotics Club');
   });
+
+  test('AC-17 POST /api/events/:id/cancel by the organiser (olga@test.dev) answers 200 with cancelled true', async () => {
+    const e = await h.event();
+    const res = await h.call('POST', `/api/events/${e.id}/cancel`, { cookie: await h.cookieFor('olga@test.dev'), body: {} });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.event.cancelled, true);
+  });
+
+  test('AC-21 after cancelling, GET /api/events still lists the event with cancelled true and placesLeft null', async () => {
+    const e = await h.event({ title: 'Cancel listing test' });
+    await h.call('POST', `/api/events/${e.id}/cancel`, { cookie: await h.cookieFor('olga@test.dev'), body: {} });
+    const res = await h.call('GET', '/api/events', { cookie: await h.cookieFor('mihail@test.dev') });
+    assert.equal(res.status, 200);
+    const found = res.body.events.find((x) => x.id === e.id);
+    assert.ok(found);
+    assert.equal(found.cancelled, true);
+    assert.equal(found.placesLeft, null);
+  });
+
+  test('AC-23 cancelling it again answers 409', async () => {
+    const e = await h.event();
+    await h.call('POST', `/api/events/${e.id}/cancel`, { cookie: await h.cookieFor('olga@test.dev'), body: {} });
+    const res = await h.call('POST', `/api/events/${e.id}/cancel`, { cookie: await h.cookieFor('olga@test.dev'), body: {} });
+    assert.equal(res.status, 409);
+  });
+
+  test('AC-24 an event id that does not exist answers 404', async () => {
+    const res = await h.call('POST', '/api/events/999999/cancel', { cookie: await h.cookieFor('olga@test.dev'), body: {} });
+    assert.equal(res.status, 404);
+  });
 });
