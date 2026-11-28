@@ -9,7 +9,7 @@ Club events (ClubHub): events for university clubs.
 
 ## Goals
 - Let students discover university club events and register or cancel attendance with seat limits.
-- Let club organisers create events.
+- Let club organisers create and cancel events.
 - Expose club and event operations through a shared service layer used by both the REST API and an MCP server.
 
 ## Non-goals
@@ -18,6 +18,10 @@ Club events (ClubHub): events for university clubs.
 - No native phone app: the website works on a phone browser instead.
 - No email or SMS reminders: members see their registrations on the site.
 - One university only: no multi-campus or multi-tenant setup.
+- Slice 2: No un-cancelling. A cancelled event stays cancelled; the organiser creates a new event instead.
+- Slice 2: No deleting. Cancelling only marks the event as cancelled, so the event and its registrations stay in the database.
+- Slice 2: No admin override. Only the event's own organiser can cancel it.
+- Slice 2: No emails or notifications. Registered members see the "Cancelled" badge in the event list.
 
 ## Constraints
 - Runtime: Node 22 with Express.
@@ -59,6 +63,7 @@ Club events (ClubHub): events for university clubs.
 - Does not match: GET /health sits in src/app.js, not in src/routes/.
 
 ## Acceptance criteria
+### Slice 1: the first version (sign-in, events, registration, Suggest, MCP)
 - [AC-1] New user signs up with email & password: password is stored only as a hash, session starts.
 - [AC-2] Same email again → 409, no second user.
 - [AC-3] Wrong password or unknown email → same 401 message, no session.
@@ -67,7 +72,7 @@ Club events (ClubHub): events for university clubs.
 - [AC-6] Registering with a free place → saved, places left goes down.
 - [AC-7] Full event → "This event is full", no new row.
 - [AC-8] Registering twice → refused.
-- [AC-9] Can't cancel someone else's registration (403). Own, or organiser's → allowed.
+- [AC-9] Can't cancel someone else's registration (403). Your own registration, or the organiser cancelling one → allowed.
 - [AC-10] Only a club organiser can create its events. A member gets 403.
 - [AC-11] Suggest gives 3–5 tags + a one-line summary, with a fallback if the model fails.
 - [AC-12] An unusable model answer is replaced by the fallback.
@@ -76,7 +81,15 @@ Club events (ClubHub): events for university clubs.
 - [AC-15] MCP tools follow the same rules. No valid token → refused.
 - [AC-16] /health → 200 when the DB is up, 503 when it's down.
 
-### Slice 1: sign-in and event list
+### Slice 2: an organiser cancels an event
+- [AC-17] The organiser cancels their own event → 200, and the event is marked cancelled.
+- [AC-18] A signed-in member who isn't the organiser tries to cancel → 403, nothing changes.
+- [AC-19] A signed-out visitor tries to cancel → 401, nothing changes.
+- [AC-20] Registering for a cancelled event → 409, no new row.
+- [AC-21] A cancelled event stays in the upcoming list with a "Cancelled" badge and no Register button.
+- [AC-22] The places-left count is not shown for a cancelled event.
+- [AC-23] Cancelling an event that is already cancelled → 409.
+- [AC-24] Cancelling an event that doesn't exist → 404.
 
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
