@@ -88,7 +88,9 @@ describe('database', () => {
     const db = await freshDb();
     await migrate(db);
     const { rows } = await db.query('SELECT name FROM schema_migrations');
-    assert.deepEqual(rows.map((r) => r.name), ['001_init.sql']);
+    assert.deepEqual(rows.map((r) => r.name), ['001_init.sql', '002_cancel_event.sql']);
+    await migrate(db);
+    assert.equal((await db.query('SELECT name FROM schema_migrations')).rows.length, 2);
     await db.close();
   });
 
