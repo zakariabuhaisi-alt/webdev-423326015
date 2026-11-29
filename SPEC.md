@@ -62,6 +62,17 @@ Club events (ClubHub): events for university clubs.
 - Same service from MCP: the register_for_event tool in mcp-server/tools.js calls that same register()
 - Does not match: GET /health sits in src/app.js, not in src/routes/.
 
+### Slice 2: cancelling an event
+- View: public/events.html shows a "Cancel event" button only if the event's club is in my organised clubs (from GET /api/me/clubs). Clicking it asks confirm() first.
+- REST call: api() from public/app.js sends POST /api/events/:id/cancel with a JSON body {} (without JSON the app answers 415).
+- Route: src/routes/events.js calls services.events.cancelEvent(req.user, req.params.id) and answers 200 with the event.
+- Service: cancelEvent() in src/services/events.js checks in this order: signed in (401), valid id (400), event exists (404), organiser of the club via data.clubs.roleOf (403), not already cancelled (409).
+- Data: markCancelled() in src/data/events.js runs UPDATE events SET cancelled_at = now() WHERE id = $1 AND cancelled_at IS NULL; if no row changed, it was already cancelled, so two clicks at once cannot both win.
+- Database: the column cancelled_at comes from migrations/002_cancel_event.sql.
+- Back in the browser: a success message, then the list reloads; toEventDto gives cancelled: true and placesLeft: null, so the card shows the "Cancelled" badge and no buttons.
+- Same service from MCP: register_for_event calls register(), which now refuses a cancelled event.
+- Does not match: the UI hides the button from non-organisers, but that is only convenience; the real protection is the 403 in the service. Also, mcp-server/tools.js is tested but not yet wired into my server.js, so the MCP path is proven by tests, not by the running server.
+
 ## Acceptance criteria
 ### Slice 1: the first version (sign-in, events, registration, Suggest, MCP)
 - [AC-1] New user signs up with email & password: password is stored only as a hash, session starts.
@@ -92,10 +103,32 @@ Club events (ClubHub): events for university clubs.
 - [AC-24] Cancelling an event that doesn't exist → 404.
 
 ## Traceability
-<!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-1 |  |
+| AC-1 | test/auth.test.js: "AC-1 a new user signs up, the password is stored only as a hash…", "AC-1 POST /api/auth/signup answers 201…" |
+| AC-2 | test/auth.test.js: "AC-2 signing up again with the same email is refused…", "AC-2 a duplicate sign-up answers 409…" |
+| AC-3 | test/auth.test.js: "AC-3 a wrong password or unknown email is refused…", "AC-3 a wrong password answers 401…" |
+| AC-4 | test/events.test.js: "AC-4 every events function refuses a signed-out caller", "AC-4 GET /api/events without a session answers 401" |
+| AC-5 | test/events.test.js: "AC-5 a signed-in member sees upcoming events…", "AC-5 GET /api/events with a session lists events…" |
+| AC-6 | test/events.test.js: "AC-6 registering for an event with a free place…", "AC-6 AC-7 register answers 201, then 409…" |
+| AC-7 | test/events.test.js: "AC-7 a full event refuses another registration…", "AC-7 two people asking for the last place…" |
+| AC-8 | test/events.test.js: "AC-8 registering twice for the same event is refused" |
+| AC-9 | test/events.test.js: "AC-9 a member cannot cancel someone else's registration…", "AC-9 DELETE someone else's registration answers 403…" |
+| AC-10 | test/events.test.js: "AC-10 only an organiser of the club can create its events", "AC-10 POST /api/events: 201… 403… 400…" |
+| AC-11 | test/suggestions.test.js: "AC-11 a good model answer becomes 3-5 tags…", "AC-11 a model that is too slow is cut off…" |
+| AC-12 | test/suggestions.test.js: "AC-12 an unusable model answer is rejected and replaced by the fallback" |
+| AC-13 | test/google.test.js: "AC-13 a verified Google email that matches a local account…" |
+| AC-14 | test/google.test.js: "AC-14 an unverified Google email is refused…" |
+| AC-15 | test/mcp-tools.test.js: "AC-15 register_for_event obeys the full-event rule…", "AC-15 without a valid MCP_TOKEN every tool refuses" |
+| AC-16 | test/app.test.js: "AC-16 GET /health answers 200…", "AC-16 /health answers 503 when the database is gone" |
+| AC-17 | test/events.test.js: "AC-17 the organiser cancels their own event", "AC-17 POST /api/events/:id/cancel by the organiser…" |
+| AC-18 | test/events.test.js: "AC-18 a signed-in member who is not the organiser…", "AC-18 a member… and a non-member… get 403…", "order check: … gets 403, not 409" |
+| AC-19 | test/events.test.js: "AC-19 a signed-out visitor tries to cancel an event", "AC-19 POST /api/events/:id/cancel with no cookie answers 401…" |
+| AC-20 | test/events.test.js: "AC-20 registering for a cancelled event is refused with conflict" |
+| AC-21 | test/events.test.js: "AC-21 after cancelling, GET /api/events still lists the event…" |
+| AC-22 | test/events.test.js: "AC-22 the places-left count is not shown (null)…" |
+| AC-23 | test/events.test.js: "AC-23 cancelling an event that is already cancelled…", "AC-23 cancelling it again answers 409" |
+| AC-24 | test/events.test.js: "AC-24 cancelling an event that does not exist…", "AC-24 an event id that does not exist answers 404" |
 
 ## Spec vs result
 - The agent built tools.js with the 3 project tools, but it is not wired into my hand-written server.js yet.
