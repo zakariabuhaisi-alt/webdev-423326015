@@ -72,3 +72,11 @@ AC-21/22 are tested through the GET /api/events answer, not the HTML.
   - HTTP tests: added body: {} to the cancel calls; without it my API answers 415 (JSON-only writes, CSRF defence).
   - UI: in review I found Cancel event replaced Save my place for organisers; I sent a correction and Gemini fixed it.
 - Went wrong during the build: the free tier hit 250k input tokens per minute (waited, then continued); a "!=" in my prompt switched Gemini into shell mode (Esc, resent); Gemini once ran git diff although told not to (read-only, no harm).
+
+## What the agent did that I did not ask for (Slice 2)
+- The new cancelled field and placesLeft: null are in every event, so the MCP list_events tool now shows them too. I kept it: the MCP tools should see the same data as the website.
+- The events page now loads the list twice on start (once at once, once after /api/me/clubs answers), so the organiser buttons appear. Small cost, kept.
+- The "Cancelled" badge is in the same row as the title, as asked; on a narrow card it wraps under the title. That is fine.
+- In the AC-24 service test it also checks that the id "abc" gives invalid (400). Kept, it is useful.
+- It ran npm test and git diff by itself during some steps, although my prompts said not to run commands. Read-only, no harm, but it shows the prompt alone is not a hard limit.
+I checked: git diff --stat 4201c65 HEAD (13 files, no surprises in mcp-server/ or package.json) and read the diffs of events.html, services/events.js and data/events.js.
