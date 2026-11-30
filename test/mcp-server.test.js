@@ -7,8 +7,8 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 const readline = require('node:readline');
 
-function startServer() {
-  const env = { ...process.env, DATABASE_URL: '', MCP_TOKEN: '' };
+function startServer(extraEnv = {}) {
+  const env = { ...process.env, DATABASE_URL: '', MCP_TOKEN: '', ...extraEnv };
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'mcp-server', 'server.js')], { env });
   const waiting = new Map();
   readline.createInterface({ input: child.stdout }).on('line', (line) => {
@@ -75,5 +75,22 @@ describe('MCP server and bad input', () => {
     assert.equal(answer.error.code, -32600);
     const next = await server.request('tools/list');
     assert.ok(next.result.tools.length > 0, 'the server must still answer after a bad line');
+  });
+});
+
+describe('MCP server when the database is down', () => {
+  let server;
+  before(async () => {
+    // port 9 on this machine: nothing listens there, so every connection is refused
+    server = startServer({ DATABASE_URL: 'postgres://user:pass@127.0.0.1:9/clubhub', MCP_TOKEN: 'any-token' });
+    await server.request('initialize', { protocolVersion: '2025-11-25' });
+  });
+  after(() => server.child.kill());
+
+  test('R5 a ClubHub tool answers a tool error instead of crashing, and the server keeps running', async () => {
+    const answer = await server.request('tools/call', { name: 'list_events', arguments: {} });
+    assert.equal(answer.result.isError, true);
+    const next = await server.request('tools/list');
+    assert.ok(next.result.tools.length > 0, 'the server must still answer after the failed tool call');
   });
 });
