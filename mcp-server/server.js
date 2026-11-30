@@ -19,8 +19,17 @@ function sendError(id, code, message) {
 
 rl.on('line', async (line) => {
     console.error('got: ' + line);
-  const msg = JSON.parse(line);
-
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    sendError(null, -32700, 'Parse error: the line is not valid JSON');
+    return;
+  }
+  if (msg === null || typeof msg !== 'object' || Array.isArray(msg)) {
+    sendError(null, -32600, 'Invalid Request: expected a JSON object');
+    return;
+  }
   // Notification has no id, it expects no answer, so we send nothing
   if (msg.id === undefined) return;
 
