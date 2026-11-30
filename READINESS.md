@@ -1,6 +1,6 @@
 # Readiness
 
-ClubHub on 29 November 2026, commit 78b6152 on `main`.
+ClubHub on 30 November 2026, commit aa2b9d8 on `main` (updated after the Exercise 5 fixes R1 to R5).
 
 ## Live URL
 
@@ -89,15 +89,16 @@ How I checked: I read the files named above; the tests for 401, 403, 409 and 415
 ## Known gaps, ranked by risk
 
 1. **The demo accounts have a public password** (`password123`, printed on the sign-in page). Anyone can sign in as the organiser on the live site and cancel events. Acceptable for a course demo, not for real users.
-2. **No rate limit on sign-in**, so a password could be guessed by trying many times.
-3. **The MCP server's ClubHub tools are not wired in.** `mcp-server/tools.js` has `list_events`, `register_for_event` and `my_registrations`, but my hand-written `mcp-server/server.js` still only serves `find_lecture`. The MCP server is also not deployed; it runs locally.
-4. **Two parsing gaps:** a request body over 20 kb gets 500 instead of 413, and `mcp-server/server.js` crashes on a line that is not JSON (`JSON.parse` without try/catch).
-5. **Free hosting limits:** Render sleeps (about 50 s first load) and Neon's free plan has limited storage and compute.
-6. **Google sign-in is in Testing mode**, so only accounts on the test-user list can use it.
-7. Clubs can only be created in the database, not in the app.
-8. Small: the events list is fetched twice on load, and the MCP `list_events` tool also lists cancelled events.
+2. **No rate limit on sign-in or on Suggest.** A password could be guessed by trying many times, and anyone who signs up can call `POST /api/suggestions` again and again and use up my Gemini quota (REVIEW R6, R12).
+3. **The MCP server is not deployed.** It runs on the user's own machine over stdio, so nobody can use the ClubHub tools without cloning the repository.
+4. **Free hosting limits:** Render sleeps (about 50 s first load) and Neon's free plan has limited storage and compute.
+5. **Google sign-in is in Testing mode**, so only accounts on the test-user list can use it.
+6. Clubs can only be created in the database, not in the app.
+7. Small: the events list is fetched twice on load; the MCP `list_events` tool also lists cancelled events; `mcp-server/server.js` logs every incoming line to stderr; the MCP token box is not announced to screen readers (REVIEW R8, R11, R18).
 
-How I checked: gaps 1, 5, 6 and 7 I met while deploying and testing on 29 Nov; 3 and 4 I found by reading the code; 8 is recorded in `AGENT_LOG.md`.
+Fixed on 30 Nov, each with a failing test first (see `REVIEW.md`): the ClubHub MCP tools were not wired into `server.js` (R1), a line that is not JSON crashed the MCP server (R2), a body over 20 kb got 500 instead of 413 (R3), an event that had already started could still be booked (R4), and a database failure inside a tool crashed the MCP server (R5).
+
+How I checked: gaps 1, 4, 5 and 6 I met while deploying and testing on 29 Nov; 2 and 7 come from my review in `REVIEW.md`; 3 is how the MCP server is meant to run; the fixes are the `test(Rn)` and `fix(Rn)` commits, and 86 tests pass.
 
 ## Model feature in production
 
@@ -112,6 +113,6 @@ How I checked: on 29 Nov the live site answered "Suggested by AI. Check it befor
 
 - **Who may call the tools:** only someone holding an `MCP_TOKEN`. A signed-in user creates one with the **MCP token** button on the events page (`POST /api/me/mcp-token`). It is shown once, lasts 30 days, and only its hash is stored. The MCP server acts as **that user, with exactly that user's rights**: the tools call the same service functions as the website (`mcp-server/tools.js`), so a member cannot cancel an event through MCP either.
 - **Where it runs:** on the user's own machine over stdio (`npm run mcp`), not on Render.
-- **Honest state:** the ClubHub tools are not yet imported into my `server.js` (gap 3), so today the running server offers only `find_lecture`.
+- **State:** since fix(R1) (72df0c0) my `server.js` offers `find_lecture`, `search_lectures` and the three ClubHub tools; a bad line gets -32700 or -32600 instead of a crash (R2). Since fix(R5) a database failure inside a tool is answered as a tool error, and the server keeps running.
 
-How I checked: I read `mcp-server/tools.js`, `mcp-server/server.js` and `src/routes/auth.js`; `node mcp-server/check.mjs` passes for the protocol part.
+How I checked: I read `mcp-server/tools.js`, `mcp-server/server.js` and `src/routes/auth.js`; `node mcp-server/check.mjs` passes 12/12; `test/mcp-server.test.js` starts the real server and checks `tools/list`, a ClubHub tool call without a token, and bad lines.

@@ -87,3 +87,12 @@ I checked: git diff --stat 4201c65 HEAD (13 files, no surprises in mcp-server/ o
 - Went wrong: a VS Code edit of course.json was not saved; my first seed paste was not a full postgresql:// URL (ENOTFOUND base); I typed GOOGLE_CLIENT_ID without its G, so Google sign-in said it was not set up; the first Lighthouse run failed (NO_FCP) because throttling was still Offline; an extra repo clone sat inside the repo and almost got committed.
 - Written by the agent: Claude wrote the "how I checked" lines in docs/UI.md and drafted READINESS.md from the checks I had just run and from the code. I read them, ran node checks/ex4.mjs (34/34) and checked the one claim I had not seen yet (session cookie flags, 30 Nov).
 - Changed by hand: I chose to keep the public demo password until after the defence and listed it as gap 1.
+
+## 2026-11-30 · Exercise 5: review of my own project and five test-first fixes
+- Goal: review ClubHub adversarially, then fix real findings test-first (test(Rn) red in CI, then fix(Rn)).
+- No partner: nobody had been paired with me by the day before the defence, so I reviewed my own project and asked Antouan for a partner.
+- Delegated: Claude did review pass 1 and wrote the five failing tests (test/mcp-server.test.js, test/limits.test.js, test/past-events.test.js). Gemini CLI (gemini-3.5-flash-lite) did pass 2 on six files. I typed every fix myself (server.js wiring and both try/catch blocks, the 413 branch, the starts_at check), ran the tests and made every commit.
+- Checkpoints: after each test I ran it and saw it fail before committing; after each fix I ran the single test, the MCP self-check (12/12) and npm test before committing.
+- Went wrong: Gemini's first review read about 20 files and hit the free tier's 250k tokens per minute; I cleared it and gave it six files with @. Its 8 findings were all false positives except one unsure, mostly because it did not see that the rules live in the service layer.
+- Written by the agent: the four test files, the first draft of REVIEW.md and the READINESS gap update; I read them and checked each verdict (pass 3).
+- Changed by hand: all five fixes (R1 to R5).

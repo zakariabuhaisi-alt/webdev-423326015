@@ -18,7 +18,7 @@ Verdict is one of: confirmed, false positive, unsure. Evidence is a file and lin
 | R2 | Claude | MCP | A line that is not JSON, or `null`, crashes the MCP server (`JSON.parse` without try/catch) | test(R2) fc20115: no answer, the process died | confirmed | fixed test-first: test(R2) fc20115, fix(R2) 8573d88 (now -32700 and -32600) |
 | R3 | Claude | API | A request body over 20 kb gets 500 "Something went wrong on our side" instead of 413 | test(R3) 08f7eef: `500 !== 413` | confirmed | fixed test-first: test(R3) 08f7eef, fix(R3) 304119a |
 | R4 | Claude | authorization / rules | `register()` accepts an event that has already started: the list hides it (AC-5), but the API and the MCP `register_for_event` tool still save a place | `src/services/events.js` 102-114 has no `starts_at` check; a script showed listed = false, registered = true | confirmed | fixed test-first: test(R4) b74cc05, fix(R4) f84658a |
-| R5 | Claude | MCP | If the database cannot be reached, a ClubHub tool call crashes the whole MCP server instead of answering a tool error | ran `server.js` with a `DATABASE_URL` to a closed port: ECONNREFUSED stack trace, the process exits; `mcp-server/tools.js` 61 calls `getServices()` outside its try | confirmed | not fixed (gap) |
+| R5 | Claude | MCP | If the database cannot be reached, a ClubHub tool call crashes the whole MCP server instead of answering a tool error | ran `server.js` with a `DATABASE_URL` to a closed port: ECONNREFUSED stack trace, the process exits; `mcp-server/tools.js` 61 calls `getServices()` outside its try | confirmed | fixed test-first: test(R5) 5613efa, fix(R5) aa2b9d8 |
 | R6 | Claude | model | Anyone can sign up and then call `POST /api/suggestions` as often as they like, so a stranger can use up my Gemini quota | `src/services/suggestions.js` 65-69 only needs a signed-in user; `src/routes/auth.js` 20 open sign-up; no rate limit | confirmed | not fixed (gap) |
 | R7 | Claude | authorization | The demo organiser's password is printed on the live sign-in page, so anyone can cancel events | `public/index.html`; READINESS gap 1 | confirmed | kept on purpose until after the defence |
 | R8 | Claude | UI / accessibility | The MCP token box appears without moving focus or being announced, so a screen-reader user may not notice the token | `public/events.html` 51-59: no `focus()`, the box is not a live region | confirmed | not fixed (minor) |
@@ -37,7 +37,7 @@ Verdict is one of: confirmed, false positive, unsure. Evidence is a file and lin
 
 ## Precision per pass
 
-- **Pass 1 · Claude:** 12 findings, 10 confirmed, 2 false positives. Precision **10/12 (83%)**. It also proved two claims by running code (R4, R5). Four of its findings became test-first fixes (R1 to R4).
+- **Pass 1 · Claude:** 12 findings, 10 confirmed, 2 false positives. Precision **10/12 (83%)**. It also proved two claims by running code (R4, R5). Five of its findings became test-first fixes (R1 to R5).
 - **Pass 2 · Gemini CLI:** 8 findings, 0 confirmed, 7 false positives, 1 unsure. Precision **0/8**. Most findings ignored where the rule really lives (the service layer, the row lock) or what the browser already does (`disabled`, `confirm()`, text nodes). It only saw six files, which is part of the reason.
 - **Pass 3 · by hand:** every verdict above; two findings of my own below.
 
@@ -51,7 +51,7 @@ Verdict is one of: confirmed, false positive, unsure. Evidence is a file and lin
 
 There was no partner review of ClubHub, so these are my replies to the agent findings about it:
 
-- **R1, R2, R3, R4:** fixed with a failing test first (`test(Rn)`, CI red), then the fix (`fix(Rn)`), commits listed in the table. 85 tests pass and the MCP self-check is still 12/12.
-- **R5, R6, R12, R8:** accepted and listed as gaps in READINESS.md; not fixed before the defence.
+- **R1 to R5:** fixed with a failing test first (`test(Rn)`, CI red), then the fix (`fix(Rn)`), commits listed in the table. 86 tests pass and the MCP self-check is still 12/12.
+- **R6, R12, R8:** accepted and listed as gaps in READINESS.md; not fixed before the defence.
 - **R7:** accepted, kept on purpose for the demo.
 - **R13 to R20:** disputed with evidence (the line or test named in the table), except R18, which I left as unsure.
