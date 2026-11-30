@@ -1,5 +1,6 @@
 const readline = require('readline');
 const fs = require('fs');
+const { projectTools, isProjectTool, callProjectTool } = require('./tools');
 
 const rl = readline.createInterface({ input: process.stdin });
 const lectures = JSON.parse(fs.readFileSync(__dirname + '/lectures.json', 'utf8'));
@@ -16,8 +17,8 @@ function sendError(id, code, message) {
   });
 }
 
-rl.on('line', (line) => {
-  console.error('got: ' + line);
+rl.on('line', async (line) => {
+    console.error('got: ' + line);
   const msg = JSON.parse(line);
 
   // Notification has no id, it expects no answer, so we send nothing
@@ -60,6 +61,7 @@ rl.on('line', (line) => {
               required: ['keyword'],
             },
           },
+                    ...projectTools,
         ],
       },
     });
@@ -132,7 +134,11 @@ rl.on('line', (line) => {
       });
       return;
     }
-
+    if (isProjectTool(name)) {
+      const result = await callProjectTool(name, args);
+      send({ jsonrpc: '2.0', id: msg.id, result });
+      return;
+    }
     // Unknown tool -> JSON-RPC Invalid params (-32602)
     sendError(msg.id, -32602, `Unknown tool: ${name}`);
     return;
