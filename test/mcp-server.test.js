@@ -22,7 +22,13 @@ function startServer() {
     waiting.set(id, (msg) => { clearTimeout(timer); resolve(msg); });
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
   });
-  return { child, request };
+  // send a raw line that is not a proper request; the answer to it has id null
+  const raw = (line) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`no answer to ${line}`)), 5000);
+    waiting.set(null, (msg) => { clearTimeout(timer); resolve(msg); });
+    child.stdin.write(line + '\n');
+  });
+  return { child, request, raw };
 }
 
 describe('MCP server process', () => {
@@ -46,5 +52,28 @@ describe('MCP server process', () => {
     assert.equal(answer.error, undefined, 'the server must not answer "Unknown tool"');
     assert.equal(answer.result.isError, true);
     assert.match(answer.result.content[0].text, /MCP_TOKEN/);
+  });
+});
+
+describe('MCP server and bad input', () => {
+  let server;
+  before(async () => {
+    server = startServer();
+    await server.request('initialize', { protocolVersion: '2025-11-25' });
+  });
+  after(() => server.child.kill());
+
+  test('R2 a line that is not JSON gets a parse error (-32700) and the server keeps running', async () => {
+    const answer = await server.raw('this is not json');
+    assert.equal(answer.error.code, -32700);
+    const next = await server.request('tools/list');
+    assert.ok(next.result.tools.length > 0, 'the server must still answer after a bad line');
+  });
+
+  test('R2 valid JSON that is not a request object (null) gets -32600 and the server keeps running', async () => {
+    const answer = await server.raw('null');
+    assert.equal(answer.error.code, -32600);
+    const next = await server.request('tools/list');
+    assert.ok(next.result.tools.length > 0, 'the server must still answer after a bad line');
   });
 });
