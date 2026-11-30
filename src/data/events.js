@@ -36,7 +36,7 @@ function eventsData(db) {
      * place at the same moment are served one after the other, never both at once.
      */
     async lockForUpdate(id) {
-      const { rows } = await db.query('SELECT id, capacity, club_id, cancelled_at FROM events WHERE id = $1 FOR UPDATE', [id]);
+      const { rows } = await db.query('SELECT id, capacity, club_id, cancelled_at, starts_at FROM events WHERE id = $1 FOR UPDATE', [id]);
       return rows[0] ?? null;
     },
     async markCancelled(id) {

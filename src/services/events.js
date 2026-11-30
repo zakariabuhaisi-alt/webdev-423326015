@@ -106,6 +106,7 @@ function eventsService({ data, now = () => new Date() }) {
         const event = await tx.events.lockForUpdate(id);
         if (!event) throw notFound('That event does not exist.');
         if (event.cancelled_at) throw conflict('This event has been cancelled.');
+                if (new Date(event.starts_at) <= now()) throw conflict('This event has already started.');
         if (await tx.registrations.exists(user.id, id)) throw conflict('You are already registered for this event.');
         if ((await tx.registrations.countForEvent(id)) >= event.capacity) throw conflict('This event is full.');
         await tx.registrations.create(user.id, id);
