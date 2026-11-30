@@ -144,7 +144,12 @@ rl.on('line', async (line) => {
       return;
     }
     if (isProjectTool(name)) {
-      const result = await callProjectTool(name, args);
+            let result;
+      try {
+        result = await callProjectTool(name, args);
+      } catch {
+        result = { content: [{ type: 'text', text: 'ClubHub could not reach its database. Try again later.' }], isError: true };
+      }
       send({ jsonrpc: '2.0', id: msg.id, result });
       return;
     }
