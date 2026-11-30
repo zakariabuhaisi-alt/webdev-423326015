@@ -84,7 +84,7 @@ How I checked: the order is read from `public/events.html` and `public/app.js`; 
 - **Authorisation** is checked in the service layer, not only hidden in the UI: only an organiser of the club may create or cancel its events (403).
 - The `x-powered-by` header is off, request bodies are limited to 20 kb, Render serves HTTPS, and the Gemini key travels in a header, not in a URL.
 
-How I checked: I read the files named above; the tests for 401, 403, 409 and 415 pass in CI; on the live site, DevTools → Application → Cookies shows the session cookie as HttpOnly and Secure.
+How I checked: I read the files named above; the tests for 401, 403, 409 and 415 pass in CI; on the live site (30 Nov), DevTools → Application → Cookies shows the session cookie as HttpOnly ✓, Secure ✓, SameSite Lax (`docs/screenshots/13-session-cookie-flags.png`, value column left out).
 
 ## Known gaps, ranked by risk
 
@@ -97,7 +97,7 @@ How I checked: I read the files named above; the tests for 401, 403, 409 and 415
 7. Clubs can only be created in the database, not in the app.
 8. Small: the events list is fetched twice on load, and the MCP `list_events` tool also lists cancelled events.
 
-How I checked: gaps 1, 5 and 6 I met while deploying on 29 Nov; 3 and 4 I found by reading the code (27 Nov); 7 and 8 are recorded in `AGENT_LOG.md`.
+How I checked: gaps 1, 5, 6 and 7 I met while deploying and testing on 29 Nov; 3 and 4 I found by reading the code; 8 is recorded in `AGENT_LOG.md`.
 
 ## Model feature in production
 

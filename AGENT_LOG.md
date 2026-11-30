@@ -80,3 +80,10 @@ AC-21/22 are tested through the GET /api/events answer, not the HTML.
 - In the AC-24 service test it also checks that the id "abc" gives invalid (400). Kept, it is useful.
 - It ran npm test and git diff by itself during some steps, although my prompts said not to run commands. Read-only, no harm, but it shows the prompt alone is not a hard limit.
 I checked: git diff --stat 4201c65 HEAD (13 files, no surprises in mcp-server/ or package.json) and read the diffs of events.html, services/events.js and data/events.js.
+## 2026-11-29 · Exercise 4: deploy and readiness, with Claude as a guide
+- Goal: put ClubHub live (Neon + Render), switch on Google sign-in and the model, check the UI on the live site, write READINESS.md.
+- Delegated: Claude told me step by step what to click and type; I did every action on Neon, Render, Google Cloud and AI Studio myself, ran every check and made every commit (ccc5220, 78b6152, f9ea753). Claude never saw a secret.
+- Checkpoints: after each step I sent a screenshot or the command output before going on.
+- Went wrong: a VS Code edit of course.json was not saved; my first seed paste was not a full postgresql:// URL (ENOTFOUND base); I typed GOOGLE_CLIENT_ID without its G, so Google sign-in said it was not set up; the first Lighthouse run failed (NO_FCP) because throttling was still Offline; an extra repo clone sat inside the repo and almost got committed.
+- Written by the agent: Claude wrote the "how I checked" lines in docs/UI.md and drafted READINESS.md from the checks I had just run and from the code. I read them, ran node checks/ex4.mjs (34/34) and checked the one claim I had not seen yet (session cookie flags, 30 Nov).
+- Changed by hand: I chose to keep the public demo password until after the defence and listed it as gap 1.
