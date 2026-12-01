@@ -42,7 +42,8 @@
     document.getElementById('signout').addEventListener('click', signOut);
 
     let organisedIds = new Set();
-    api('/api/me/clubs').then(({ clubs }) => {
+    // Asked once, in parallel with the events; load() waits for both, so the list is drawn once.
+    const clubsReady = api('/api/me/clubs').then(({ clubs }) => {
       document.getElementById('new-event').hidden = clubs.length === 0;
       organisedIds = new Set(clubs.map((c) => c.id));
       load();
@@ -56,7 +57,11 @@
         box.replaceChildren(el('div', { class: 'card stack' },
           el('strong', {}, 'Your MCP token (shown once)'),
           el('p', { class: 'hint' }, 'Put it in MCP_TOKEN for the MCP server. It can do exactly what you can do, for 30 days.'),
-          el('input', { readonly: true, value: token, 'aria-label': 'MCP token' })));
+          el('input', { id: 'token-value', readonly: true, value: token, 'aria-label': 'MCP token' })));
+        // Move focus to the token, so a screen reader announces it and it is ready to copy.
+        const input = document.getElementById('token-value');
+        input.focus();
+        input.select();
       } catch (error) {
         showStatus(status, 'error', error.message);
       }
@@ -123,7 +128,7 @@
     async function load() {
       list.setAttribute('aria-busy', 'true');
       try {
-        const { events } = await api('/api/events');
+        const [{ events }] = await Promise.all([api('/api/events'), clubsReady]);
         list.replaceChildren(...(events.length
           ? events.map(card)
           : [el('p', { class: 'status empty' }, 'No upcoming events yet. When a club you follow plans one, it appears here.')]));

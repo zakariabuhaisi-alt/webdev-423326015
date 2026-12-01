@@ -71,7 +71,7 @@ Opening the events page when signed in:
 
 Steps 3 to 5 wait for each other because each needs the one before. There are no images, fonts or third-party scripts. Lighthouse (mobile) on the live page: First Contentful Paint 0.9 s, Largest Contentful Paint 1.0 s, Total Blocking Time 110 ms, Cumulative Layout Shift 0.
 
-How I checked: the order is read from `public/events.html` and `public/app.js`; the timings are from Lighthouse (`docs/screenshots/08-lighthouse-99-100.png`, `09-lighthouse-metrics-cls-0.png`). The list is fetched twice on load, which is listed under gaps.
+How I checked: the order is read from `public/events.html` and `public/app.js`; the timings are from Lighthouse (`docs/screenshots/08-lighthouse-99-100.png`, `09-lighthouse-metrics-cls-0.png`). Since 1 Dec the events and my clubs are asked for at the same time and the list is drawn once.
 
 ## Security
 
@@ -95,7 +95,7 @@ How I checked: I read the files named above; the tests for 401, 403, 409 and 415
 4. **Free hosting limits:** Render sleeps (about 50 s first load) and Neon's free plan has limited storage and compute.
 5. **Google sign-in is in Testing mode**, so only accounts on the test-user list can use it.
 6. Clubs can only be created in the database, not in the app.
-7. Small: the events list is fetched twice on load; the MCP `list_events` tool also lists cancelled events; `mcp-server/server.js` logs every incoming line to stderr; the MCP token box is not announced to screen readers (REVIEW R8, R11, R18).
+7. Small, kept on purpose: the MCP `list_events` tool also lists cancelled events, marked as cancelled like the website's badge (REVIEW R11); `mcp-server/server.js` logs every incoming line to stderr, which I use to see what a client sends (REVIEW R18). the MCP `list_events` tool also lists cancelled events; `mcp-server/server.js` logs every incoming line to stderr; the MCP token box is not announced to screen readers (REVIEW R8, R11, R18).
 
 Fixed on 30 Nov, each with a failing test first (see `REVIEW.md`): the ClubHub MCP tools were not wired into `server.js` (R1), a line that is not JSON crashed the MCP server (R2), a body over 20 kb got 500 instead of 413 (R3), an event that had already started could still be booked (R4), and a database failure inside a tool crashed the MCP server (R5). On 1 Dec: Gemini CLI rejected list results from the MCP tools (R21), and the database connection now checks Neon's certificate.
 

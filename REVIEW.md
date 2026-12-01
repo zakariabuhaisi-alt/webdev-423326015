@@ -21,7 +21,7 @@ Verdict is one of: confirmed, false positive, unsure. Evidence is a file and lin
 | R5 | Claude | MCP | If the database cannot be reached, a ClubHub tool call crashes the whole MCP server instead of answering a tool error | ran `server.js` with a `DATABASE_URL` to a closed port: ECONNREFUSED stack trace, the process exits; `mcp-server/tools.js` 61 calls `getServices()` outside its try | confirmed | fixed test-first: test(R5) 5613efa, fix(R5) aa2b9d8 |
 | R6 | Claude | model | Anyone can sign up and then call `POST /api/suggestions` as often as they like, so a stranger can use up my Gemini quota | `src/services/suggestions.js` 65-69 only needs a signed-in user; `src/routes/auth.js` 20 open sign-up; no rate limit | confirmed | not fixed (gap) |
 | R7 | Claude | authorization | The demo organiser's password is printed on the live sign-in page, so anyone can cancel events | `public/index.html`; READINESS gap 1 | confirmed | kept on purpose until after the defence |
-| R8 | Claude | UI / accessibility | The MCP token box appears without moving focus or being announced, so a screen-reader user may not notice the token | `public/events.html` 51-59: no `focus()`, the box is not a live region | confirmed | not fixed (minor) |
+| R8 | Claude | UI / accessibility | The MCP token box appears without moving focus or being announced, so a screen-reader user may not notice the token | `public/events.html` 51-59: no `focus()`, the box is not a live region | confirmed | fixed 1 Dec: focus moves to the token and selects it (`public/events.html`) |
 | R9 | Claude | UI / XSS | Event titles and descriptions could inject HTML into the page | `el()` in `public/app.js` 45 adds strings as text nodes; there is no `innerHTML` anywhere | false positive | none needed |
 | R10 | Claude | model | A prompt injection could make the model return HTML or script that users see | `parseModelOutput` (`suggestions.js` 42-44) rejects `<...>` in the summary, `cleanTags` allows only `[a-z0-9 -]`, and the page shows it as text | false positive | none needed |
 | R11 | Claude | MCP | `list_events` also lists cancelled events | `AGENT_LOG.md`, Slice 2 "what the agent did that I did not ask for" | confirmed | kept: the MCP tools see the same data as the website, which shows a Cancelled badge |
@@ -53,6 +53,6 @@ Verdict is one of: confirmed, false positive, unsure. Evidence is a file and lin
 There was no partner review of ClubHub, so these are my replies to the agent findings about it:
 
 - **R1 to R5:** fixed with a failing test first (`test(Rn)`, CI red), then the fix (`fix(Rn)`), commits listed in the table. 86 tests pass and the MCP self-check is still 12/12.
-- **R6, R12, R8:** accepted and listed as gaps in READINESS.md; not fixed before the defence.
+- **R6, R12:** accepted and listed as gaps in READINESS.md. **R8** was fixed on 1 Dec.
 - **R7:** accepted, kept on purpose for the demo.
 - **R13 to R20:** disputed with evidence (the line or test named in the table), except R18, which I left as unsure.
