@@ -63,7 +63,7 @@ rl.on('line', async (line) => {
           },
           {
             name: 'search_lectures',
-            description: 'Search lecture titles for a keyword and list the matches.',
+            description: 'Search lecture titles and topics for a keyword and list the matching lectures with their topics.',
             inputSchema: {
               type: 'object',
               properties: { keyword: { type: 'string' } },
