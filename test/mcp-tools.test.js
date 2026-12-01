@@ -46,6 +46,13 @@ describe('MCP project tools', () => {
     assert.ok(mine.every((r) => typeof r.eventId === 'number'));
   });
 
+    test('R21 a list result carries structuredContent as an object, as MCP clients require', async () => {
+    const res = await call('list_events', {});
+    assert.equal(typeof res.structuredContent, 'object');
+    assert.equal(Array.isArray(res.structuredContent), false);
+    assert.ok(Array.isArray(res.structuredContent.items));
+  });
+
   test('an unknown name and an unexpected failure are both tool errors', async () => {
     assert.equal((await call('nope', {})).isError, true);
     const broken = { auth: { userFromToken: async () => ({ id: 1 }) }, events: { listUpcoming: async () => { throw new Error('db down'); } } };
