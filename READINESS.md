@@ -18,7 +18,7 @@ How I checked: on 29 Nov I opened `/health` in the browser and got `{"status":"o
 | Name | What it does | Secret | Set where |
 |---|---|---|---|
 | `NODE_ENV` | `production`: the app then requires the secrets below and sets `Secure` cookies | no | Render |
-| `DATABASE_URL` | Neon connection string, includes the password; SSL is used for any non-localhost URL (`src/db.js`) | **yes** | Render |
+| `DATABASE_URL` | Neon connection string, includes the password; it ends in `sslmode=verify-full`, and `src/db.js` checks Neon's TLS certificate for any non-localhost URL | **yes** | Render |
 | `SESSION_SECRET` | signs the short-lived Google sign-in cookie; at least 16 characters | **yes** | Render (Generate button) |
 | `PUBLIC_BASE_URL` | `https://clubhub-423326015.onrender.com`; builds the Google redirect URI | no | Render |
 | `GEMINI_API_KEY` | key `clubhub-render`, separate from my Gemini CLI key so it can be revoked alone | **yes** | Render |
@@ -82,6 +82,7 @@ How I checked: the order is read from `public/events.html` and `public/app.js`; 
 - **SQL:** every query uses parameters (`$1`), never strings glued together.
 - **Google sign-in** uses `state` and PKCE and asks only for `openid email profile` (`src/auth/google-oauth.js`).
 - **Authorisation** is checked in the service layer, not only hidden in the UI: only an organiser of the club may create or cancel its events (403).
+- **Database connection:** TLS with Neon's certificate checked (`sslmode=verify-full` in `DATABASE_URL`, `rejectUnauthorized: true` in `src/db.js`), so nothing between Render and Neon can pretend to be the database. Before 1 Dec the code said `false`; `pg` lets the URL's `sslmode` win, so production was already checking, but the code now says what it does.
 - The `x-powered-by` header is off, request bodies are limited to 20 kb, Render serves HTTPS, and the Gemini key travels in a header, not in a URL.
 
 How I checked: I read the files named above; the tests for 401, 403, 409 and 415 pass in CI; on the live site (30 Nov), DevTools → Application → Cookies shows the session cookie as HttpOnly ✓, Secure ✓, SameSite Lax (`docs/screenshots/13-session-cookie-flags.png`, value column left out).
@@ -96,9 +97,9 @@ How I checked: I read the files named above; the tests for 401, 403, 409 and 415
 6. Clubs can only be created in the database, not in the app.
 7. Small: the events list is fetched twice on load; the MCP `list_events` tool also lists cancelled events; `mcp-server/server.js` logs every incoming line to stderr; the MCP token box is not announced to screen readers (REVIEW R8, R11, R18).
 
-Fixed on 30 Nov, each with a failing test first (see `REVIEW.md`): the ClubHub MCP tools were not wired into `server.js` (R1), a line that is not JSON crashed the MCP server (R2), a body over 20 kb got 500 instead of 413 (R3), an event that had already started could still be booked (R4), and a database failure inside a tool crashed the MCP server (R5).
+Fixed on 30 Nov, each with a failing test first (see `REVIEW.md`): the ClubHub MCP tools were not wired into `server.js` (R1), a line that is not JSON crashed the MCP server (R2), a body over 20 kb got 500 instead of 413 (R3), an event that had already started could still be booked (R4), and a database failure inside a tool crashed the MCP server (R5). On 1 Dec: Gemini CLI rejected list results from the MCP tools (R21), and the database connection now checks Neon's certificate.
 
-How I checked: gaps 1, 4, 5 and 6 I met while deploying and testing on 29 Nov; 2 and 7 come from my review in `REVIEW.md`; 3 is how the MCP server is meant to run; the fixes are the `test(Rn)` and `fix(Rn)` commits, and 86 tests pass.
+How I checked: gaps 1, 4, 5 and 6 I met while deploying and testing on 29 Nov; 2 and 7 come from my review in `REVIEW.md`; 3 is how the MCP server is meant to run; the fixes are the `test(Rn)` and `fix(Rn)` commits, and 87 tests pass.
 
 ## Model feature in production
 
@@ -113,6 +114,6 @@ How I checked: on 29 Nov the live site answered "Suggested by AI. Check it befor
 
 - **Who may call the tools:** only someone holding an `MCP_TOKEN`. A signed-in user creates one with the **MCP token** button on the events page (`POST /api/me/mcp-token`). It is shown once, lasts 30 days, and only its hash is stored. The MCP server acts as **that user, with exactly that user's rights**: the tools call the same service functions as the website (`mcp-server/tools.js`), so a member cannot cancel an event through MCP either.
 - **Where it runs:** on the user's own machine over stdio (`npm run mcp`), not on Render.
-- **State:** since fix(R1) (72df0c0) my `server.js` offers `find_lecture`, `search_lectures` and the three ClubHub tools; a bad line gets -32700 or -32600 instead of a crash (R2). Since fix(R5) a database failure inside a tool is answered as a tool error, and the server keeps running.
+- **State:** since fix(R1) (72df0c0) my `server.js` offers `find_lecture`, `search_lectures` and the three ClubHub tools; a bad line gets -32700 or -32600 instead of a crash (R2). Since fix(R5) a database failure inside a tool is answered as a tool error, and the server keeps running. Since fix(R21) (b4faf83) list results also carry an object `structuredContent`, which Gemini CLI requires. `.gemini/settings.json` and `.vscode/mcp.json` pass `MCP_TOKEN` and `DATABASE_URL` from the shell by name, because Gemini CLI hides both from MCP servers unless they are named. On 1 Dec, Gemini CLI listed the live events and registered me for one through these tools.
 
 How I checked: I read `mcp-server/tools.js`, `mcp-server/server.js` and `src/routes/auth.js`; `node mcp-server/check.mjs` passes 12/12; `test/mcp-server.test.js` starts the real server and checks `tools/list`, a ClubHub tool call without a token, and bad lines.
