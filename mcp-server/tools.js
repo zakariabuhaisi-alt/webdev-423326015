@@ -47,7 +47,9 @@ function getServices() {
   return servicesPromise;
 }
 
-const text = (value) => ({ content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }] });
+const text = (value) => (typeof value === 'string'
+  ? { content: [{ type: 'text', text: value }] }
+  : { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }], structuredContent: { items: value } });
 const toolError = (message) => ({ ...text(message), isError: true });
 
 const isProjectTool = (name) => projectTools.some((t) => t.name === name);

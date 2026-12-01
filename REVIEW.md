@@ -34,6 +34,7 @@ Verdict is one of: confirmed, false positive, unsure. Evidence is a file and lin
 | R18 | Gemini | MCP | `server.js` logs every incoming line to stderr | `mcp-server/server.js` line 21 `console.error('got: ' + line)`; today no secret travels in a message (the token is in the environment), but tool arguments are logged | unsure | kept for now; would remove before real use |
 | R19 | Gemini | UI / accessibility | The disabled "Full" button lacks `aria-disabled` | the native `disabled` attribute is already announced as unavailable | false positive | none needed |
 | R20 | Gemini | model | Model output is not sanitised enough and could reach the DOM | same evidence as R10: validated, then shown as text | false positive | none needed |
+| R21 | Gemini CLI (real use) | MCP | `list_events` and `my_registrations` return a JSON array as text; Gemini CLI turns it into `structuredContent`, which MCP requires to be an object, so it rejected the result | Gemini showed "Invalid input: expected record, received array" on 1 Dec; the R21 test failed | confirmed | fixed test-first: test(R21), fix(R21) |
 
 ## Precision per pass
 
