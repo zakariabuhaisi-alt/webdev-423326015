@@ -11,8 +11,9 @@ async function createDb({ url = process.env.DATABASE_URL, dataDir = process.env.
 }
 
 function createPgDb(url) {
-  // Neon requires TLS; a local Postgres usually does not have it.
-  const ssl = /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false };
+  // Neon requires TLS, and we check its certificate so nobody can pretend to be Neon.
+  // An sslmode in DATABASE_URL overrides this; ours is verify-full, which also checks it.
+  const ssl = /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: true };
   const pool = new Pool({ connectionString: url, ssl, max: 5 });
   return {
     kind: 'postgres',
