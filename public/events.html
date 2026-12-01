@@ -46,7 +46,6 @@
     const clubsReady = api('/api/me/clubs').then(({ clubs }) => {
       document.getElementById('new-event').hidden = clubs.length === 0;
       organisedIds = new Set(clubs.map((c) => c.id));
-      load();
     }).catch(() => {});
 
     document.getElementById('mcp-token').addEventListener('click', async () => {
