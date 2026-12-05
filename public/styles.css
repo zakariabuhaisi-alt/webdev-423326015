@@ -37,7 +37,9 @@ header.top {
   display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between;
   padding: var(--space-3) var(--space-4); background: var(--surface); border-bottom: 1px solid var(--border);
 }
-header.top .brand { font-weight: 700; font-size: var(--text-lg); text-decoration: none; color: var(--text); }
+header.top .brand { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; font-size: var(--text-lg); text-decoration: none; color: var(--text); }
+header.top .brand img { display: block; width: 30px; height: 32px; }
+header.top .brand-sub { font-weight: 600; color: var(--muted); }
 header.top nav { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
 main { max-width: 960px; margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
