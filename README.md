@@ -69,3 +69,7 @@ When an exercise is done, commit and push, so your work is on GitHub and CI has 
 ## Save your free quota
 
 Stop the codespace when you finish (**Code → Codespaces → … → Stop codespace**) and delete codespaces you no longer need.
+
+## Running on a Raspberry Pi
+
+The same code runs on a Raspberry Pi with Node 22: `npm ci`, `npm run seed`, `npm run dev`, then open http://atlas.local:3000. A cron job pulls `main` every 5 minutes. Google sign-in only works on the live site, because Google allows only the registered redirect addresses.
