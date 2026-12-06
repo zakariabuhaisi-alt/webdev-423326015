@@ -1,5 +1,5 @@
 // A service says WHAT went wrong in its own words. It does not know about HTTP status
-// codes: the route layer translates a kind into a status (src/routes/http-errors.js),
+// codes: the route layer translates a kind into a status (src/routes/http.js),
 // and the MCP server translates it into a tool result with isError.
 class AppError extends Error {
   /**

@@ -18,7 +18,7 @@ function sendError(id, code, message) {
 }
 
 rl.on('line', async (line) => {
-    console.error('got: ' + line);
+  console.error('got: ' + line);
   let msg;
   try {
     msg = JSON.parse(line);

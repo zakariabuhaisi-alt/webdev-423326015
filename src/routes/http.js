@@ -14,7 +14,7 @@ function errorHandler(log = console.error) {
     if (error instanceof AppError) {
       return res.status(STATUS[error.kind] ?? 400).json({ error: error.message });
     }
-        if (error?.type === 'entity.too.large') {
+    if (error?.type === 'entity.too.large') {
       return res.status(413).json({ error: 'The request body is too large (the limit is 20 kb).' });
     }
     if (error?.type === 'entity.parse.failed') {

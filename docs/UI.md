@@ -23,7 +23,7 @@ the text is readable, and nothing jumps around while it loads.
 A screen that only handles "it worked" is a screen that lies to the user on the day it matters.
 
 - [x] **Loading.** Something tells the user the app is working, within about 100 ms.
-  - how I checked: DevTools → Network → 3G, reload the live events page: grey skeleton cards appear with the page itself (they are in the HTML, `public/events.html` line 29), before any event data arrives. Screenshot 01.
+  - how I checked: DevTools → Network → 3G, reload the live events page: grey skeleton cards appear with the page itself (they are in the HTML, `public/events.html` lines 28-30), before any event data arrives. Screenshot 01.
 - [x] **Empty.** The screen says what this list is for and what to do next, instead of showing nothing.
   - how I checked: signed in with a Google account that organises no club and opened New event: it says "Only club organisers can create events. Ask an organiser of your club to make you one." An empty events list shows "No upcoming events yet. When a club you follow plans one, it appears here." (`public/events.html`). Screenshot 02.
 - [x] **Error.** A sentence a person can read. Never a raw JSON body, never a stack trace, never just "Error".
